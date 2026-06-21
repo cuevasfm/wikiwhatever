@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { SessionProvider } from 'next-auth/react';
+import { auth } from '@/auth';
 import './globals.css';
 import 'highlight.js/styles/github.css';
 
@@ -28,7 +29,8 @@ const themeInitScript = `(function(){
   }
 })();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth();
   return (
     <html lang="es" suppressHydrationWarning className="h-full antialiased">
       <head>
@@ -38,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="h-full flex flex-col" style={{ background: 'var(--bg-main)', color: 'var(--fg)' }}>
-        <SessionProvider>
+        <SessionProvider session={session}>
           {children}
         </SessionProvider>
       </body>

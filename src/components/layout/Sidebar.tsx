@@ -751,7 +751,7 @@ export function Sidebar({ openFile, onFileClick, onIndexStart, onIndexComplete, 
 
               {/* Cerrar sesión */}
               <button
-                onClick={() => signOut({ callbackUrl: '/login' })}
+                onClick={() => signOut({ callbackUrl: `${window.location.origin}/login` })}
                 title="Cerrar sesión"
                 style={{
                   width: 26, height: 26, border: '1px solid var(--border)',
