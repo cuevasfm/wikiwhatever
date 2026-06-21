@@ -1,26 +1,566 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Cambiar dark mode de media query a clase — permite toggle manual */
+@variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
+/* ── Design tokens — light ─────────────────────────────────────────────────── */
+:root {
+  --bg-side:      #fafaf9;
+  --bg-main:      #ffffff;
+  --bg-elev:      #f7f7f6;
+  --border:       #e7e5e4;
+  --border-strong:#d6d3d1;
+  --fg:           #1c1917;
+  --fg-2:         #57534e;
+  --fg-3:         #a8a29e;
+  --accent:       #1c1917;
+  --accent-fg:    #fafaf9;
+  --blue:         #2563eb;
+  --blue-bg:      #eff4ff;
+  --blue-bd:      #dbe6ff;
+  --purple:       #7c3aed;
+  --purple-bg:    #f6f1ff;
+  --purple-bd:    #e9ddff;
+  --amber:        #b45309;
+  --amber-bg:     #fffbeb;
+  --amber-bd:     #fce9c0;
+  --amber-hl:     #fef3c7;
+  --red:          #dc2626;
+  --green:        #16a34a;
+  --hover:        rgba(0,0,0,0.04);
+  --scrim:        rgba(28,25,23,0.35);
+}
+
+/* ── Design tokens — dark ──────────────────────────────────────────────────── */
+.dark {
+  --bg-side:      #0c0a09;
+  --bg-main:      #0c0a09;
+  --bg-elev:      #1c1917;
+  --border:       #292524;
+  --border-strong:#44403c;
+  --fg:           #f5f5f4;
+  --fg-2:         #a8a29e;
+  --fg-3:         #57534e;
+  --accent:       #f5f5f4;
+  --accent-fg:    #1c1917;
+  --blue:         #7aa7ff;
+  --blue-bg:      #10203a;
+  --blue-bd:      #1f3a63;
+  --purple:       #b69bff;
+  --purple-bg:    #1d1533;
+  --purple-bd:    #352a5c;
+  --amber:        #fbbf24;
+  --amber-bg:     #241a06;
+  --amber-bd:     #4a3712;
+  --amber-hl:     rgba(251,191,36,0.18);
+  --red:          #f87171;
+  --green:        #4ade80;
+  --hover:        rgba(255,255,255,0.055);
+  --scrim:        rgba(0,0,0,0.6);
+}
+
+/* ── Layout tokens — responsive ────────────────────────────────────────────── */
+:root {
+  /* Sidebar */
+  --sidebar-w:       296px;
+
+  /* Spacing */
+  --pad-content:     24px;
+  --pad-panel:       24px;
+
+  /* Touch targets */
+  --touch-min:       36px;
+
+  /* Modales */
+  --modal-w:         380px;
+  --modal-radius:    14px;
+  --modal-pad-b:     20px;
+
+  /* Safe area (iOS notch / Android nav bar) */
+  --safe-top:    env(safe-area-inset-top,    0px);
+  --safe-right:  env(safe-area-inset-right,  0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left:   env(safe-area-inset-left,   0px);
+
+  /* Drawer z-levels */
+  --z-drawer:    200;
+  --z-backdrop:  199;
+  --z-topbar:    150;
+  --z-modal:     300;
+}
+
+/* Tablet */
+@media (max-width: 1023px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --sidebar-w:   220px;
+    --pad-content: 20px;
+    --pad-panel:   20px;
   }
 }
 
+/* Mobile */
+@media (max-width: 767px) {
+  :root {
+    --sidebar-w:    min(85vw, 320px);
+    --pad-content:  16px;
+    --pad-panel:    16px;
+    --touch-min:    44px;
+    --modal-w:      100%;
+    --modal-radius: 20px 20px 0 0;
+    --modal-pad-b:  calc(20px + var(--safe-bottom));
+  }
+}
+
+/* ── Animations ────────────────────────────────────────────────────────────── */
+@keyframes wwblink      { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+@keyframes wwspin       { to { transform: rotate(360deg); } }
+@keyframes wwfade       { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+@keyframes wwpop        { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:none} }
+@keyframes wwSlideUpOut { from{opacity:1;transform:translateY(0)} to{opacity:0;transform:translateY(-36px)} }
+@keyframes wwSlideUpIn  { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+@keyframes wwSlideDown  { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+
+/* Drawer / bottom sheet */
+@keyframes wwDrawerIn  { from{transform:translateX(-100%)} to{transform:translateX(0)} }
+@keyframes wwDrawerOut { from{transform:translateX(0)} to{transform:translateX(-100%)} }
+@keyframes wwSheetUp   { from{transform:translateY(100%);opacity:.6} to{transform:translateY(0);opacity:1} }
+@keyframes wwSheetDown { from{transform:translateY(0);opacity:1} to{transform:translateY(100%);opacity:0} }
+@keyframes wwBackdrop  { from{opacity:0} to{opacity:1} }
+
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Evita que iOS amplíe texto automáticamente al rotar */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Bloquea scroll del body cuando el drawer está abierto */
+html.ww-drawer-open,
+html.ww-drawer-open body {
+  overflow: hidden;
+  /* Mantiene la posición de scroll en iOS */
+  touch-action: none;
+}
+
+/* ── Touch ─────────────────────────────────────────────────────────────────── */
+
+/* Elimina el resaltado azul/gris en tap en iOS/Android */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Botones e interactivos: elimina delay de 300ms en mobile */
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* ── Drawer backdrop ───────────────────────────────────────────────────────── */
+.ww-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: var(--z-backdrop);
+  animation: wwBackdrop .2s ease;
+  /* Sin delay de 300ms en mobile al hacer tap */
+  touch-action: manipulation;
+  cursor: pointer;
+  /* Elimina resaltado azul en tap */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Bottom sheet (modales en mobile) ─────────────────────────────────────── */
+@media (max-width: 767px) {
+  .ww-modal {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh;
+    border-radius: var(--modal-radius) !important;
+    padding-bottom: var(--modal-pad-b) !important;
+    animation: wwSheetUp .28s cubic-bezier(.32,1,.4,1) !important;
+    overflow-y: auto;
+  }
+}
+
+/* ── Context menu — bottom sheet en mobile ─────────────────────────────────── */
+@media (max-width: 767px) {
+  .ww-context-menu {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    left: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding-bottom: var(--modal-pad-b) !important;
+    animation: wwSheetUp .22s cubic-bezier(.32,1,.4,1) !important;
+    box-shadow: 0 -8px 40px rgba(0,0,0,0.18) !important;
+  }
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-3);
+  background-clip: content-box;
+  border: 3px solid transparent;
+}
+
+/* En touch devices: scrollbar invisible (el OS la maneja) */
+@media (pointer: coarse) {
+  ::-webkit-scrollbar { width: 0; height: 0; }
+}
+
+/* ── highlight.js ──────────────────────────────────────────────────────────── */
+.hljs {
+  background: transparent !important;
+}
+
+.prose pre code,
+.prose pre .hljs {
+  color: #24292e;
+}
+
+/* MODO OSCURO — github-dark palette sobre bg-gray-900 */
+.dark .prose pre code,
+.dark .prose pre .hljs     { color: #e6edf3; }
+.dark .hljs-comment,
+.dark .hljs-meta           { color: #8b949e; }
+.dark .hljs-keyword,
+.dark .hljs-deletion       { color: #ff7b72; }
+.dark .hljs-string,
+.dark .hljs-attr,
+.dark .hljs-addition       { color: #a5d6ff; }
+.dark .hljs-built_in,
+.dark .hljs-selector-tag   { color: #79c0ff; }
+.dark .hljs-number,
+.dark .hljs-literal        { color: #79c0ff; }
+.dark .hljs-title,
+.dark .hljs-title.class_   { color: #d2a8ff; }
+.dark .hljs-variable,
+.dark .hljs-template-variable { color: #ffa657; }
+.dark .hljs-type           { color: #ff7b72; }
+.dark .hljs-section        { color: #1f6feb; }
+.dark .hljs-name           { color: #7ee787; }
+
+/* ── WikiEditor WYSIWYG ───────────────────────────────────────────────────── */
+
+/* ProseMirror: sin outline, hereda line-height del prose wrapper */
+.ProseMirror {
+  outline: none;
+  min-height: 200px;
+  /* Forzar la misma base tipográfica que el modo lectura */
+  line-height: 1.75;
+  color: var(--fg);
+  word-break: break-word;
+}
+
+/* En contenteditable los márgenes NO colapsan entre bloques, por lo que
+   top+bottom de párrafos adyacentes se suman (2.5em en lugar de 1.25em).
+   Solución: usar solo margin-bottom para controlar la separación entre bloques. */
+.wiki-editor .ProseMirror p {
+  margin-top: 0 !important;
+  margin-bottom: 1.25em !important;
+}
+
+.wiki-editor .ProseMirror h1,
+.wiki-editor .ProseMirror h2,
+.wiki-editor .ProseMirror h3,
+.wiki-editor .ProseMirror h4 {
+  margin-top: 1.5em !important;
+  margin-bottom: 0.5em !important;
+}
+
+/* Eliminar margen superior del primer hijo e inferior del último
+   (el wrapper ya tiene padding) */
+.wiki-editor .ProseMirror > *:first-child { margin-top: 0 !important; }
+.wiki-editor .ProseMirror > *:last-child  { margin-bottom: 0 !important; }
+
+/* Placeholder */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--fg-3);
+  pointer-events: none;
+  height: 0;
+}
+
+/* ── Task lists (estructura Tiptap: ul > li > label + div > p) ─────────────── */
+
+.wiki-editor .ProseMirror ul[data-type="taskList"] {
+  list-style: none !important;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
+
+.wiki-editor .ProseMirror ul[data-type="taskList"] > li[data-type="taskItem"] {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 0 !important;
+  /* margin compacto igual al lector */
+  margin-top: 0.3em;
+  margin-bottom: 0.3em;
+}
+
+/* Label con el checkbox — alinear ópticamente con la primera línea de texto */
+.wiki-editor .ProseMirror ul[data-type="taskList"] li > label {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  /* Nudge vertical para centrar con la primera línea (line-height 1.75) */
+  margin-top: calc((1.75em - 1em) / 2 - 0.5px);
+  cursor: pointer;
+  user-select: none;
+}
+
+.wiki-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
+
+/* Contenido del ítem — sin margen en el <p> interno */
+.wiki-editor .ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.wiki-editor .ProseMirror ul[data-type="taskList"] li > div > p {
+  margin: 0 !important;
+  line-height: inherit;
+}
+
+/* Tarea completada */
+.wiki-editor .ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div {
+  text-decoration: line-through;
+  color: var(--fg-3);
+}
+
+/* BubbleMenu contenedor */
+.wiki-bubble-menu {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.wiki-bubble-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--fg-2);
+  border-radius: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  .wiki-bubble-menu button {
+    min-width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+}
+
+.wiki-bubble-menu button:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.wiki-bubble-menu button.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.wiki-bubble-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+/* CodeBlockLowlight en editor */
+.wiki-editor .ProseMirror pre {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+
+.wiki-editor .ProseMirror code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875em;
+}
+
+/* ── Tablas en editor (estructura de @tiptap/extension-table) ─────────────── */
+
+/* Wrapper de scroll horizontal */
+.wiki-editor .tableWrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1.5em 0;
+}
+
+.wiki-editor .ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9em;
+  table-layout: auto;
+}
+
+/* Encabezados */
+.wiki-editor .ProseMirror th {
+  background: var(--bg-elev);
+  font-weight: 600;
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  position: relative;
+  min-width: 60px;
+}
+
+/* Celdas */
+.wiki-editor .ProseMirror td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  position: relative;
+  min-width: 60px;
+}
+
+/* Sin margen en el <p> dentro de celdas */
+.wiki-editor .ProseMirror th > p,
+.wiki-editor .ProseMirror td > p {
+  margin: 0 !important;
+}
+
+/* Celda seleccionada */
+.wiki-editor .ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(37, 99, 235, 0.08);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dark .wiki-editor .ProseMirror .selectedCell::after {
+  background: rgba(122, 167, 255, 0.12);
+}
+
+/* ── Toolbar de gestión de tabla ───────────────────────────────────────────── */
+.wiki-table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  margin-bottom: 8px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  width: fit-content;
+  flex-wrap: wrap;
+}
+
+.wiki-table-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-main);
+  color: var(--fg-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.08s, color 0.08s, border-color 0.08s;
+}
+
+.wiki-table-toolbar button span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.wiki-table-toolbar button:hover {
+  background: var(--hover);
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.wiki-table-toolbar button.danger {
+  color: var(--red);
+}
+
+.wiki-table-toolbar button.danger:hover {
+  background: rgba(220, 38, 38, 0.07);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.wiki-table-toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border-strong);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+/* Handle de resize de columna (aunque resizable: false, por si acaso) */
+.wiki-editor .ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--blue);
+  pointer-events: none;
+  z-index: 3;
 }

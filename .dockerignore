@@ -1,0 +1,10 @@
+.git
+.next
+node_modules
+data
+.env
+.env.local
+.env*.local
+.claude
+Dockerfile
+.dockerignore

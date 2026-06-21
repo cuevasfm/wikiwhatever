@@ -1,65 +1,112 @@
-import Image from "next/image";
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Sidebar } from '@/components/layout/Sidebar';
+import { MainPanel } from '@/components/layout/MainPanel';
+import { useIsMobile } from '@/hooks/useIsMobile';
+import type { IndexResult, SearchResult } from '@/types';
+
+function WikiApp() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isMobile = useIsMobile();
+
+  const [openFile, setOpenFile] = useState<string | null>(null);
+  const [isIndexing, setIsIndexing] = useState(false);
+  const [indexResult, setIndexResult] = useState<IndexResult | null>(null);
+  const [homeSignal, setHomeSignal] = useState(0);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Restaurar archivo desde URL al montar
+  useEffect(() => {
+    const file = searchParams.get('file');
+    if (file) setOpenFile(file);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // En mobile: cerrar el sidebar automáticamente al abrir un archivo
+  useEffect(() => {
+    if (isMobile && openFile) setSidebarOpen(false);
+  }, [isMobile, openFile]);
+
+  // Al rotar de mobile a desktop: cerrar el drawer (ya no aplica)
+  useEffect(() => {
+    if (!isMobile) setSidebarOpen(false);
+  }, [isMobile]);
+
+  function handleGoHome() {
+    setOpenFile(null);
+    setHomeSignal(k => k + 1);
+    router.push('/', { scroll: false });
+  }
+
+  function handleFileOpen(path: string, _highlightResult?: SearchResult) {
+    setOpenFile(path);
+    router.push(`/?file=${encodeURIComponent(path)}`, { scroll: false });
+  }
+
+  function handleIndexComplete(result: IndexResult) {
+    setIsIndexing(false);
+    setIndexResult(result);
+  }
+
+  function handleIndexError(message: string) {
+    setIsIndexing(false);
+    console.error('[index error]', message);
+  }
+
+  function handleFileSaved() {
+    if (isIndexing) return;
+    setIsIndexing(true);
+    fetch('/api/embed', { method: 'POST' })
+      .then((r) => r.json())
+      .then((data) => handleIndexComplete(data.result ?? { total: 0, indexed: 0, skipped: 0, errors: [] }))
+      .catch(() => handleIndexError('No se pudo re-indexar el archivo'));
+  }
+
+  function openSidebar() { setSidebarOpen(true); }
+  function closeSidebar() { setSidebarOpen(false); }
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        height: '100%',
+        overflow: 'hidden',
+        // En mobile el sidebar sale del flujo (position: fixed en Fase 3),
+        // el main panel ocupa el 100% del ancho
+        flexDirection: 'row',
+      }}
+    >
+      <Sidebar
+        openFile={openFile}
+        onFileClick={handleFileOpen}
+        onIndexStart={() => setIsIndexing(true)}
+        onIndexComplete={handleIndexComplete}
+        onIndexError={handleIndexError}
+        isIndexing={isIndexing}
+        onGoHome={handleGoHome}
+        mobileOpen={sidebarOpen}
+        onMobileClose={closeSidebar}
+      />
+      <MainPanel
+        openFile={openFile}
+        onFileOpen={handleFileOpen}
+        indexResult={indexResult}
+        onFileSaved={handleFileSaved}
+        goHomeSignal={homeSignal}
+        onOpenSidebar={openSidebar}
+        isMobile={isMobile}
+      />
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <Suspense>
+      <WikiApp />
+    </Suspense>
   );
 }
