@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/auth-helpers';
 import { readMdFile, saveMdFile, deleteVaultFile, renameVaultItem } from '@/lib/vault-loader';
 import { transformWikilinks, parseDocument } from '@/lib/markdown-utils';
-import { deleteDocument, renameDocument, logActivity } from '@/lib/db';
+import { deleteDocument, renameDocument, logActivity, deleteShareLinksForPath, renameShareLinksPath } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +67,7 @@ export async function PATCH(req: NextRequest) {
   try {
     renameVaultItem(oldPath, newPath);
     renameDocument(oldPath, newPath);
+    renameShareLinksPath(oldPath, newPath);
     logActivity(session!.user?.email ?? 'unknown', 'edit', newPath, { renamed_from: oldPath });
     return NextResponse.json({ success: true, newPath });
   } catch (err) {
@@ -86,6 +87,7 @@ export async function DELETE(req: NextRequest) {
   try {
     deleteVaultFile(filePath);
     deleteDocument(filePath);
+    deleteShareLinksForPath(filePath);
     logActivity(session!.user.email!, 'delete', filePath);
     return NextResponse.json({ success: true });
   } catch (err) {

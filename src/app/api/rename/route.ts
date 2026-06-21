@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/auth-helpers';
 import { renameVaultItem } from '@/lib/vault-loader';
-import { renameDocument, renameDocumentsByPathPrefix, logActivity } from '@/lib/db';
+import { renameDocument, renameDocumentsByPathPrefix, logActivity, renameShareLinksPath } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   const { error, session } = await requirePermission('edit');
@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     } else {
       renameDocument(oldPath, newPath);
     }
+    renameShareLinksPath(oldPath, newPath);
     logActivity(session!.user?.email ?? 'unknown', 'edit', newPath, { renamed_from: oldPath });
     return NextResponse.json({ success: true, newPath });
   } catch (err) {

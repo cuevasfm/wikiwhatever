@@ -9,7 +9,7 @@ const DB_PATH = path.join(process.cwd(), 'data', 'wiki.db');
 
 export const ALL_PERMISSIONS = [
   'view', 'create', 'edit', 'delete', 'upload', 'index',
-  'manage_users', 'manage_roles',
+  'share', 'manage_users', 'manage_roles',
 ] as const;
 
 export type Permission = (typeof ALL_PERMISSIONS)[number];
@@ -21,6 +21,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   delete:       'Eliminar',
   upload:       'Subir archivos',
   index:        'Indexar vault',
+  share:        'Compartir enlaces',
   manage_users: 'Gestionar usuarios',
   manage_roles: 'Gestionar roles',
 };
@@ -36,7 +37,7 @@ const SYSTEM_ROLES: Array<{ name: string; label: string; is_default: number; per
     name: 'editor',
     label: 'Editor',
     is_default: 0,
-    permissions: ['view', 'create', 'edit', 'delete', 'upload', 'index'],
+    permissions: ['view', 'create', 'edit', 'delete', 'upload', 'index', 'share'],
   },
   {
     name: 'visor',
@@ -112,8 +113,22 @@ export function getDb(): Database.Database {
       created_at DATETIME DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS shared_links (
+      id             INTEGER PRIMARY KEY,
+      token          TEXT UNIQUE NOT NULL,
+      doc_path       TEXT NOT NULL,
+      created_by     TEXT NOT NULL,
+      created_at     DATETIME DEFAULT (datetime('now')),
+      expires_at     DATETIME NOT NULL,
+      revoked        INTEGER NOT NULL DEFAULT 0,
+      view_count     INTEGER NOT NULL DEFAULT 0,
+      last_viewed_at DATETIME
+    );
+
     CREATE INDEX IF NOT EXISTS idx_chunks_doc     ON chunks(document_id);
     CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_shared_token    ON shared_links(token);
+    CREATE INDEX IF NOT EXISTS idx_shared_doc      ON shared_links(doc_path);
   `);
 
   // ── FTS5 — índice de texto completo para búsqueda BM25 ─────────────────────
@@ -450,11 +465,99 @@ export function setUserRole(email: string, role: string): void {
   getDb().prepare('UPDATE users SET role = ? WHERE email = ?').run(role, email);
 }
 
+// ── Shared links ────────────────────────────────────────────────────────────
+
+export interface ShareLinkRecord {
+  id: number;
+  token: string;
+  doc_path: string;
+  created_by: string;
+  created_at: string;
+  expires_at: string;
+  revoked: number;
+  view_count: number;
+  last_viewed_at: string | null;
+}
+
+export type ShareLinkStatus = 'active' | 'expired' | 'revoked';
+
+export function createShareLink(
+  token: string,
+  docPath: string,
+  createdBy: string,
+  expiresAt: string,
+): ShareLinkRecord {
+  const db = getDb();
+  db.prepare(
+    'INSERT INTO shared_links (token, doc_path, created_by, expires_at) VALUES (?, ?, ?, ?)'
+  ).run(token, docPath, createdBy, expiresAt);
+  return db.prepare('SELECT * FROM shared_links WHERE token = ?').get(token) as ShareLinkRecord;
+}
+
+export function getShareLinkByToken(token: string): ShareLinkRecord | undefined {
+  return getDb().prepare('SELECT * FROM shared_links WHERE token = ?').get(token) as ShareLinkRecord | undefined;
+}
+
+// Computes the current status of a link from its stored fields.
+// expires_at is stored in UTC ('now' in SQLite is UTC); compare in UTC.
+export function shareLinkStatus(link: ShareLinkRecord): ShareLinkStatus {
+  if (link.revoked) return 'revoked';
+  const expiresMs = Date.parse(link.expires_at.replace(' ', 'T') + 'Z');
+  if (Number.isFinite(expiresMs) && expiresMs <= Date.now()) return 'expired';
+  return 'active';
+}
+
+export function registerShareView(token: string): void {
+  getDb()
+    .prepare("UPDATE shared_links SET view_count = view_count + 1, last_viewed_at = datetime('now') WHERE token = ?")
+    .run(token);
+}
+
+export function getAllShareLinks(): ShareLinkRecord[] {
+  return getDb()
+    .prepare('SELECT * FROM shared_links ORDER BY created_at DESC')
+    .all() as ShareLinkRecord[];
+}
+
+export function getShareLinksForPath(docPath: string): ShareLinkRecord[] {
+  return getDb()
+    .prepare('SELECT * FROM shared_links WHERE doc_path = ? ORDER BY created_at DESC')
+    .all(docPath) as ShareLinkRecord[];
+}
+
+export function revokeShareLink(token: string): void {
+  getDb().prepare('UPDATE shared_links SET revoked = 1 WHERE token = ?').run(token);
+}
+
+export function deleteShareLink(token: string): void {
+  getDb().prepare('DELETE FROM shared_links WHERE token = ?').run(token);
+}
+
+export function deleteShareLinksForPath(docPath: string): void {
+  getDb().prepare('DELETE FROM shared_links WHERE doc_path = ? OR doc_path LIKE ?').run(docPath, docPath + '/%');
+}
+
+export function deleteAllShareLinks(): void {
+  getDb().prepare('DELETE FROM shared_links').run();
+}
+
+export function renameShareLinksPath(oldPath: string, newPath: string): void {
+  const db = getDb();
+  const rows = db
+    .prepare('SELECT id, doc_path FROM shared_links WHERE doc_path = ? OR doc_path LIKE ?')
+    .all(oldPath, oldPath + '/%') as { id: number; doc_path: string }[];
+  const stmt = db.prepare('UPDATE shared_links SET doc_path = ? WHERE id = ?');
+  for (const row of rows) {
+    stmt.run(newPath + row.doc_path.slice(oldPath.length), row.id);
+  }
+}
+
 // ── Activity log ──────────────────────────────────────────────────────────────
 
 export type ActivityAction =
   | 'view' | 'edit' | 'create' | 'delete'
-  | 'search' | 'index' | 'upload' | 'login';
+  | 'search' | 'index' | 'upload' | 'login'
+  | 'share' | 'share_revoke';
 
 export interface ActivityEntry {
   id: number;

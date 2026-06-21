@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { RoleRecord, Permission } from '@/lib/db';
 
 const ALL_PERMISSIONS: Permission[] = [
-  'view', 'create', 'edit', 'delete', 'upload', 'index', 'manage_users', 'manage_roles',
+  'view', 'create', 'edit', 'delete', 'upload', 'index', 'share', 'manage_users', 'manage_roles',
 ];
 
 const PERMISSION_LABELS: Record<Permission, { short: string; desc: string }> = {
@@ -14,6 +14,7 @@ const PERMISSION_LABELS: Record<Permission, { short: string; desc: string }> = {
   delete:       { short: 'Borrar',   desc: 'Eliminar archivos y carpetas' },
   upload:       { short: 'Subir',    desc: 'Subir archivos al vault' },
   index:        { short: 'Indexar',  desc: 'Disparar la indexación del vault' },
+  share:        { short: 'Compartir', desc: 'Crear enlaces públicos con vencimiento' },
   manage_users: { short: 'Usuarios', desc: 'Gestionar usuarios' },
   manage_roles: { short: 'Roles',    desc: 'Gestionar roles y permisos' },
 };

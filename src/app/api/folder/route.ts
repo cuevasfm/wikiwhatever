@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/auth-helpers';
 import { createVaultFolder, deleteVaultFolder, deleteVaultAll, renameVaultItem } from '@/lib/vault-loader';
-import { deleteDocumentsByPathPrefix, deleteAllDocuments, renameDocumentsByPathPrefix, logActivity } from '@/lib/db';
+import { deleteDocumentsByPathPrefix, deleteAllDocuments, renameDocumentsByPathPrefix, logActivity, deleteShareLinksForPath, deleteAllShareLinks, renameShareLinksPath } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   const { error, session } = await requirePermission('create');
@@ -34,6 +34,7 @@ export async function PATCH(req: NextRequest) {
   try {
     renameVaultItem(oldPath, newPath);
     renameDocumentsByPathPrefix(oldPath, newPath);
+    renameShareLinksPath(oldPath, newPath);
     logActivity(session!.user?.email ?? 'unknown', 'edit', newPath, { renamed_from: oldPath });
     return NextResponse.json({ success: true, newPath });
   } catch (err) {
@@ -51,10 +52,10 @@ export async function DELETE(req: NextRequest) {
 
   try {
     if (folderPath === '') {
-      deleteVaultAll(); deleteAllDocuments();
+      deleteVaultAll(); deleteAllDocuments(); deleteAllShareLinks();
       logActivity(session!.user.email!, 'delete', '/', { type: 'vault_reset' });
     } else {
-      deleteVaultFolder(folderPath); deleteDocumentsByPathPrefix(folderPath);
+      deleteVaultFolder(folderPath); deleteDocumentsByPathPrefix(folderPath); deleteShareLinksForPath(folderPath);
       logActivity(session!.user.email!, 'delete', folderPath, { type: 'folder' });
     }
     return NextResponse.json({ success: true });

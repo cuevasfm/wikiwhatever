@@ -7,7 +7,10 @@ export async function proxy(req: NextRequest) {
 
   const isPublic =
     pathname === '/login' ||
-    pathname.startsWith('/api/auth/');
+    pathname.startsWith('/api/auth/') ||
+    // Enlaces compartidos a terceros: accesibles sin sesión.
+    pathname.startsWith('/shared/') ||
+    pathname.startsWith('/api/shared/');
 
   let session = null;
   try {

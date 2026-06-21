@@ -16,6 +16,8 @@ const ACTION_META: Record<ActivityAction, { label: string; color: string; icon: 
   index:  { label: 'Índice',   color: 'var(--blue)',   icon: '⟳' },
   upload: { label: 'Carga',    color: 'var(--green)',  icon: '↑' },
   login:  { label: 'Acceso',   color: 'var(--fg-3)',   icon: '→' },
+  share:        { label: 'Compartido', color: 'var(--purple)', icon: '🔗' },
+  share_revoke: { label: 'Revocado',   color: 'var(--red)',    icon: '⊘' },
 };
 
 function formatRelative(raw: string): string {

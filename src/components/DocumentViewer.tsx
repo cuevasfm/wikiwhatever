@@ -44,7 +44,9 @@ function buildRawWithTags(raw: string, tags: string[]): string {
   return `---\n${inner}\n---\n${body}`;
 }
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useSession } from 'next-auth/react';
 import { WikiEditor, type WikiEditorHandle } from '@/components/editor/WikiEditor';
+import { ShareModal } from '@/components/ShareModal';
 import type { SearchResult } from '@/types';
 
 interface Props {
@@ -139,6 +141,9 @@ function scrollToChunkText(container: HTMLElement, chunkText: string): boolean {
 
 export function DocumentViewer({ content, rawContent, filePath, highlightResult, onWikilinkClick, onSave, onClose }: Props) {
   const isMobile = useIsMobile();
+  const { data: session } = useSession();
+  const canShare = session?.user?.permissions?.includes('share') ?? false;
+  const [showShareModal, setShowShareModal] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<WikiEditorHandle>(null);
   const improveInputRef = useRef<HTMLInputElement>(null);
@@ -458,6 +463,27 @@ export function DocumentViewer({ content, rawContent, filePath, highlightResult,
 
         {!isEditing ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: isMobile ? 'auto' : undefined }}>
+            {canShare && (
+              <button
+                onClick={() => setShowShareModal(true)}
+                title="Compartir con un enlace temporal"
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  border: '1px solid var(--border)', background: 'var(--bg-elev)',
+                  color: 'var(--fg)', borderRadius: 7,
+                  padding: isMobile ? '10px 14px' : '7px 11px',
+                  fontSize: isMobile ? 14 : 13,
+                  minHeight: isMobile ? 44 : undefined,
+                  cursor: 'pointer', lineHeight: 1,
+                  touchAction: 'manipulation',
+                }}
+              >
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                {isMobile ? 'Compartir' : 'Compartir'}
+              </button>
+            )}
             <button
               onClick={enterEdit}
               title="Editar"
@@ -718,6 +744,10 @@ export function DocumentViewer({ content, rawContent, filePath, highlightResult,
             </div>
           </div>
         </div>
+      )}
+
+      {showShareModal && (
+        <ShareModal filePath={filePath} onClose={() => setShowShareModal(false)} />
       )}
     </div>
   );
