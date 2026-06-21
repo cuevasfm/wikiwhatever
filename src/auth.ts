@@ -6,6 +6,7 @@ import { upsertUser, getUserByEmail, getUserPermissions, setUserRole } from '@/l
 export const SUPER_ADMIN = (process.env.ADMIN_EMAIL ?? 'cuevasfm@gmail.com').toLowerCase();
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   providers: [
     Credentials({
       credentials: {
