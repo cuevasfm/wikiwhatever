@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { UsersPanel } from './UsersPanel';
 import { RolesPanel } from './RolesPanel';
+import { SharesPanel } from './SharesPanel';
 
-type Tab = 'users' | 'roles';
+type Tab = 'users' | 'roles' | 'shares';
 
 interface Props {
   currentUserEmail: string;
@@ -20,7 +21,7 @@ export function SettingsContent({ currentUserEmail }: Props) {
         display: 'flex', gap: 2, marginBottom: 28,
         borderBottom: '1px solid var(--border)',
       }}>
-        {([['users', 'Usuarios'], ['roles', 'Roles y permisos']] as [Tab, string][]).map(([id, label]) => (
+        {([['users', 'Usuarios'], ['roles', 'Roles y permisos'], ['shares', 'Enlaces compartidos']] as [Tab, string][]).map(([id, label]) => (
           <button
             key={id}
             onClick={() => setTab(id)}
@@ -39,6 +40,7 @@ export function SettingsContent({ currentUserEmail }: Props) {
 
       {tab === 'users' && <UsersPanel currentUserEmail={currentUserEmail} />}
       {tab === 'roles' && <RolesPanel />}
+      {tab === 'shares' && <SharesPanel />}
     </div>
   );
 }
