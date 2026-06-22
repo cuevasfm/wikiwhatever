@@ -68,3 +68,29 @@ export function headingToId(heading: string): string {
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
 }
+
+// Builds a clean, human-readable excerpt from markdown body text — used for
+// link previews (Open Graph / Twitter cards). Strips markdown syntax, skips
+// headings and code blocks, and truncates at a word boundary.
+export function markdownToExcerpt(content: string, maxLen = 200): string {
+  let text = content
+    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')   // frontmatter, por si quedara
+    .replace(/```[\s\S]*?```/g, ' ')                   // bloques de código
+    .replace(/`([^`]+)`/g, '$1')                       // código en línea
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')             // imágenes
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, a) => a || t) // wikilinks
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')           // enlaces markdown
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')                // marcadores de encabezado
+    .replace(/^\s{0,3}>\s?/gm, '')                     // citas
+    .replace(/^\s{0,3}([-*+]|\d+\.)\s+/gm, '')         // viñetas y listas
+    .replace(/^\s{0,3}([-*_]\s?){3,}\s*$/gm, ' ')      // líneas horizontales
+    .replace(/[*_~]{1,3}/g, '')                        // énfasis
+    .replace(/\|/g, ' ')                               // tablas
+    .replace(/\s+/g, ' ')                              // colapsar espacios
+    .trim();
+
+  if (text.length <= maxLen) return text;
+  const cut = text.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
+}

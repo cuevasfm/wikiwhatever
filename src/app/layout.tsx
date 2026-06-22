@@ -5,7 +5,16 @@ import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 import './globals.css';
 import 'highlight.js/styles/github.css';
 
+function resolveMetadataBase(): URL | undefined {
+  const raw = process.env.AUTH_URL?.trim();
+  if (!raw) return undefined;
+  try { return new URL(raw); } catch { return undefined; }
+}
+
 export const metadata: Metadata = {
+  // Base usada para resolver URLs absolutas (p.ej. la imagen Open Graph de los
+  // enlaces compartidos), necesarias para las vistas previas en WhatsApp/Slack.
+  metadataBase: resolveMetadataBase(),
   title: 'Wiki Whatever',
   description: 'Personal wiki with semantic search over Obsidian vaults',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Wiki Whatever' },

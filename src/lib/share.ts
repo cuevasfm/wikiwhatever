@@ -14,6 +14,12 @@ export function generateShareToken(): string {
   return crypto.randomBytes(18).toString('base64url');
 }
 
+// Nombre público de la wiki, usado en las vistas previas de enlaces
+// (Open Graph / tarjetas). Configurable vía SITE_NAME.
+export function getSiteName(): string {
+  return process.env.SITE_NAME?.trim() || 'Wiki Whatever';
+}
+
 // Determina la URL base pública del sitio para construir el enlace compartido.
 // Prefiere AUTH_URL (configurada en producción); si no, usa el origin del request.
 export function getPublicBaseUrl(requestUrl: string): string {
