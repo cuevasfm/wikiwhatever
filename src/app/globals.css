@@ -35,6 +35,8 @@
   --green:        #16a34a;
   --hover:        rgba(0,0,0,0.04);
   --scrim:        rgba(28,25,23,0.35);
+  /* Intensidad del brillo iridiscente que sigue al cursor (tema claro) */
+  --iridescence:  0.35;
 }
 
 /* ── Design tokens — dark ──────────────────────────────────────────────────── */
@@ -63,6 +65,8 @@
   --green:        #4ade80;
   --hover:        rgba(255,255,255,0.055);
   --scrim:        rgba(0,0,0,0.6);
+  /* En oscuro el brillo lee mejor con algo más de intensidad */
+  --iridescence:  0.55;
 }
 
 /* ── Layout tokens — responsive ────────────────────────────────────────────── */
@@ -132,6 +136,47 @@
 @keyframes wwSheetUp   { from{transform:translateY(100%);opacity:.6} to{transform:translateY(0);opacity:1} }
 @keyframes wwSheetDown { from{transform:translateY(0);opacity:1} to{transform:translateY(100%);opacity:0} }
 @keyframes wwBackdrop  { from{opacity:0} to{opacity:1} }
+
+/* Desplazamiento lento de matiz → la iridiscencia cambia con suavidad
+   incluso cuando el cursor está quieto */
+@keyframes wwIridShift { to { filter: hue-rotate(360deg); } }
+
+/* ── Iridiscencia ambiental que sigue al cursor ───────────────────────────────
+   Capa fija a pantalla completa, sin captar eventos. Usa mix-blend-mode para
+   teñir muy sutilmente la superficie y funciona igual en claro y oscuro. */
+.ww-iridescence {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: var(--iridescence, 0.4);
+  mix-blend-mode: soft-light;
+  background:
+    radial-gradient(
+      760px circle at var(--ww-mx, 50%) var(--ww-my, 40%),
+      hsl(265 95% 65% / 0.55),
+      hsl(196 95% 60% / 0.34) 30%,
+      hsl(325 95% 66% / 0.24) 50%,
+      transparent 70%
+    ),
+    radial-gradient(
+      1200px circle at var(--ww-mx, 50%) var(--ww-my, 40%),
+      hsl(150 85% 60% / 0.12),
+      transparent 62%
+    );
+  /* Suaviza el salto inicial al cargar las variables */
+  transition: opacity 0.8s ease;
+  animation: wwIridShift 26s linear infinite;
+  will-change: background-position, filter;
+}
+
+/* Sin mouse (táctil) o con movimiento reducido: no aplicar el efecto */
+@media (pointer: coarse) {
+  .ww-iridescence { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ww-iridescence { animation: none; }
+}
 
 html,
 body {

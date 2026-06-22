@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { SessionProvider } from 'next-auth/react';
 import { auth } from '@/auth';
 import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
+import { IridescenceLayer } from '@/components/IridescenceLayer';
 import './globals.css';
 import 'highlight.js/styles/github.css';
 
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SessionProvider session={session}>
           {children}
         </SessionProvider>
+        <IridescenceLayer />
         <ServiceWorkerRegistrar />
       </body>
     </html>
